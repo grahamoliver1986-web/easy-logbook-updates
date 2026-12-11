@@ -11,6 +11,8 @@ assert len(data)<=40000000 and hashlib.sha256(data).hexdigest()==sha
 z=zipfile.ZipFile(io.BytesIO(data));out=pathlib.Path('release');out.mkdir()
 entries={pathlib.PurePosixPath(n).name:n for n in z.namelist() if n.endswith('.apk')}
 car_version,car_code=('0.27.8',35) if version=='0.27.9' else (version,code)
+if car_version != version:
+ raise SystemExit('Mixed-version archive cannot be published atomically: existing updater requires a separate role tag; use a newly signed matching-version pair or a separately verified compatible release design.')
 assert set(entries)=={f'Easy-Logbook-{version}-Phone.apk',f'Easy-Logbook-{car_version}-Car.apk'}
 android=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools'
 tools=sorted(android.iterdir(),key=lambda p:[int(x) if x.isdigit() else 0 for x in re.split('[.-]',p.name)])[-1]
@@ -30,6 +32,6 @@ for role in ['car','phone']:
   assert apk.read('assets/device-role.txt').decode().strip()==role
   assert not any(n.lower().endswith(('.jks','.keystore')) for n in apk.namelist())
   if role=='phone':assert apk.read('assets/car-installer.apk')==(out/f'Easy-Logbook-{car_version}-Car.apk').read_bytes()
- variants[role]={'version':role_code,'name':role_version,'flavor':role,'size':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'url':f'https://github.com/grahamoliver1986-web/easy-logbook-updates/releases/download/v{version}/{name}'}
+ variants[role]={'version':role_code,'name':role_version,'flavor':role,'size':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'url':f'https://github.com/grahamoliver1986-web/easy-logbook-updates/releases/download/v{role_version}/{name}'}
 (out/'latest.json').write_text(json.dumps({'schema':1,'package':'appinventor.ai_grahamoliver1986.EasyLogbook05','variants':variants},indent=2)+'\n')
 print('PASS: original signer, package, versions, roles, embedded car installer and artifact checksum. Ready to publish.')
